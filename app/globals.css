@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+@theme {
+  --color-brand-purple: #5C1FD0;
+  --color-brand-deep: #2F1AA3;
+  --color-brand-lilac: #BA8CEE;
+  --color-brand-ink: #252829;
+  --color-brand-chalk: #F1F5F6;
+  --color-brand-lavender: #F4F2FF;
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
