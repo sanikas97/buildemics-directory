@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Home() {
   return (
     <main className="min-h-screen bg-brand-lavender text-brand-ink">
@@ -19,9 +21,12 @@ export default function Home() {
           <button className="rounded-lg bg-brand-purple px-6 py-3 font-semibold text-white transition hover:bg-brand-deep">
             Browse Directory
           </button>
-          <button className="rounded-lg border border-brand-purple px-6 py-3 font-semibold text-brand-purple transition hover:bg-brand-chalk">
-            Student Login
-          </button>
+          <Link
+  href="/login"
+  className="rounded-lg border border-brand-purple px-6 py-3 font-semibold text-brand-purple transition hover:bg-brand-chalk"
+>
+  Student Login
+</Link>
         </div>
       </section>
     </main>
