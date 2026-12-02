@@ -18,15 +18,18 @@ export default function Home() {
         </p>
 
         <div className="mt-8 flex flex-wrap gap-4">
-          <button className="rounded-lg bg-brand-purple px-6 py-3 font-semibold text-white transition hover:bg-brand-deep">
-            Browse Directory
-          </button>
           <Link
-  href="/login"
-  className="rounded-lg border border-brand-purple px-6 py-3 font-semibold text-brand-purple transition hover:bg-brand-chalk"
->
-  Student Login
-</Link>
+            href="/students"
+            className="rounded-lg bg-brand-purple px-6 py-3 font-semibold text-white transition hover:bg-brand-deep"
+          >
+            Browse Directory
+          </Link>
+          <Link
+            href="/login"
+            className="rounded-lg border border-brand-purple px-6 py-3 font-semibold text-brand-purple transition hover:bg-brand-chalk"
+          >
+            Student Login
+          </Link>
         </div>
       </section>
     </main>
