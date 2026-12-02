@@ -47,6 +47,17 @@ export default function GenerateButton({
 
   return (
     <div>
+      {hasDraft && (
+        <p className="mb-4">
+          <Link
+            href="/dashboard/profile/edit"
+            className="inline-block rounded-lg bg-brand-purple px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand-deep"
+          >
+            Review and edit your profile →
+          </Link>
+        </p>
+      )}
+
       <label className="flex items-start gap-3 text-sm">
         <input
           type="checkbox"
@@ -63,7 +74,7 @@ export default function GenerateButton({
       <button
         onClick={handleGenerate}
         disabled={!agreed || busy}
-        className="mt-4 rounded-lg bg-brand-purple px-6 py-3 font-semibold text-white transition hover:bg-brand-deep disabled:opacity-60"
+        className="mt-4 rounded-lg border border-brand-purple px-6 py-3 font-semibold text-brand-purple transition hover:bg-brand-chalk disabled:opacity-60"
       >
         {busy
           ? "Reading your resume..."
