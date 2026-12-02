@@ -20,6 +20,11 @@ async function DashboardContent() {
     .eq("user_id", user.id)
     .maybeSingle();
 
+  const { count: projectCount } = await supabase
+    .from("projects")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id);
+
   const fullName =
     typeof user.user_metadata?.full_name === "string" &&
     user.user_metadata.full_name.trim() !== ""
@@ -46,6 +51,13 @@ async function DashboardContent() {
       done: Boolean(resume),
       href: "/dashboard/resume",
       cta: resume ? "Manage" : "Upload",
+    },
+    {
+      title: "Add your projects",
+      note: projectCount ? `${projectCount} added` : "None added yet",
+      done: (projectCount ?? 0) > 0,
+      href: "/dashboard/projects",
+      cta: projectCount ? "Manage" : "Add",
     },
     { title: "Review your AI-generated profile", note: "Coming soon", done: false },
     { title: "Give consent and publish your profile", note: "Coming soon", done: false },
