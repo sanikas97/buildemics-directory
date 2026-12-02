@@ -1,0 +1,179 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { sanitizeDraft, type ProfileDraft } from "@/lib/ai/profile-draft";
+import GenerateButton from "./generate-button";
+
+function Row({ label, value }: { label: string; value: string | number | null }) {
+  return (
+    <div>
+      <dt className="font-medium text-brand-ink/60">{label}</dt>
+      <dd>{value ?? <span className="text-brand-ink/40">Not found in resume</span>}</dd>
+    </div>
+  );
+}
+
+function DraftPreview({ draft }: { draft: ProfileDraft }) {
+  return (
+    <div className="mt-8 space-y-6">
+      <section className="rounded-2xl bg-white p-6 shadow">
+        <h2 className="text-lg font-semibold text-brand-deep">About you</h2>
+        <dl className="mt-4 space-y-3 text-sm">
+          <Row label="Headline" value={draft.headline} />
+          <Row label="Bio" value={draft.bio} />
+          <Row label="College" value={draft.college} />
+          <Row label="Degree" value={draft.degree} />
+          <Row label="Graduation year" value={draft.graduation_year} />
+          <Row label="Location" value={draft.location} />
+        </dl>
+      </section>
+
+      <section className="rounded-2xl bg-white p-6 shadow">
+        <h2 className="text-lg font-semibold text-brand-deep">Skills</h2>
+        {draft.skills.length === 0 ? (
+          <p className="mt-3 text-sm text-brand-ink/60">No skills found.</p>
+        ) : (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {draft.skills.map((skill) => (
+              <span
+                key={skill}
+                className="rounded-full bg-brand-lilac/30 px-3 py-1 text-xs font-medium text-brand-deep"
+              >
+                {skill}
+              </span>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="rounded-2xl bg-white p-6 shadow">
+        <h2 className="text-lg font-semibold text-brand-deep">Links</h2>
+        <ul className="mt-3 space-y-1 text-sm">
+          {[
+            ["GitHub", draft.github_url],
+            ["LinkedIn", draft.linkedin_url],
+            ["Portfolio", draft.portfolio_url],
+          ].map(([label, url]) => (
+            <li key={label}>
+              <span className="font-medium text-brand-ink/60">{label}: </span>
+              {url ? (
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="break-all text-brand-purple hover:underline"
+                >
+                  {url}
+                </a>
+              ) : (
+                <span className="text-brand-ink/40">Not found in resume</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="rounded-2xl bg-white p-6 shadow">
+        <h2 className="text-lg font-semibold text-brand-deep">
+          Projects found ({draft.projects.length})
+        </h2>
+        {draft.projects.length === 0 ? (
+          <p className="mt-3 text-sm text-brand-ink/60">No projects found.</p>
+        ) : (
+          <ul className="mt-4 space-y-4">
+            {draft.projects.map((project) => (
+              <li key={project.title} className="rounded-lg bg-brand-lavender p-4 text-sm">
+                <p className="font-semibold text-brand-deep">{project.title}</p>
+                {project.description && <p className="mt-1">{project.description}</p>}
+                {project.tech_stack.length > 0 && (
+                  <p className="mt-2 text-xs text-brand-ink/70">
+                    {project.tech_stack.join(" · ")}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+async function ProfileContent() {
+  await connection();
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) redirect("/login");
+
+  const { data: resume } = await supabase
+    .from("resumes")
+    .select("uploaded_at")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  const { data: draftRow } = await supabase
+    .from("profile_drafts")
+    .select("data, generated_at")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  const draft = draftRow?.data ? sanitizeDraft(draftRow.data) : null;
+  const generatedOn = draftRow?.generated_at
+    ? new Date(draftRow.generated_at as string).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : null;
+
+  return (
+    <>
+      <section className="mt-8 max-w-2xl rounded-2xl bg-white p-6 shadow">
+        <GenerateButton hasResume={Boolean(resume)} hasDraft={Boolean(draft)} />
+      </section>
+
+      {draft && (
+        <>
+          <p className="mt-8 max-w-2xl rounded-lg bg-brand-lilac/20 p-4 text-sm">
+            This draft was generated by AI on {generatedOn}. AI can make
+            mistakes, so please check every detail. It is private and visible
+            only to you. In the next stage you will be able to edit it before
+            anything is published.
+          </p>
+          <DraftPreview draft={draft} />
+        </>
+      )}
+    </>
+  );
+}
+
+export default function ProfilePage() {
+  return (
+    <>
+      <Link
+        href="/dashboard"
+        className="text-sm font-medium text-brand-purple hover:underline"
+      >
+        ← Back to dashboard
+      </Link>
+
+      <h1 className="mt-4 text-3xl font-bold text-brand-deep">
+        Your AI profile draft
+      </h1>
+      <p className="mt-2 max-w-2xl">
+        AI reads your resume and drafts your profile. This is only a draft,
+        and nothing is public.
+      </p>
+
+      <Suspense fallback={<p className="mt-8">Loading...</p>}>
+        <ProfileContent />
+      </Suspense>
+    </>
+  );
+}

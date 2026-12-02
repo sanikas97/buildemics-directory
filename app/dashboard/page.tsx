@@ -25,6 +25,14 @@ async function DashboardContent() {
     .select("id", { count: "exact", head: true })
     .eq("user_id", user.id);
 
+  const { data: draftRow } = await supabase
+    .from("profile_drafts")
+    .select("generated_at")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  const hasDraft = Boolean(draftRow?.generated_at);
+
   const fullName =
     typeof user.user_metadata?.full_name === "string" &&
     user.user_metadata.full_name.trim() !== ""
@@ -59,7 +67,17 @@ async function DashboardContent() {
       href: "/dashboard/projects",
       cta: projectCount ? "Manage" : "Add",
     },
-    { title: "Review your AI-generated profile", note: "Coming soon", done: false },
+    {
+      title: "Review your AI-generated profile",
+      note: hasDraft
+        ? "Draft ready (editing comes next)"
+        : resume
+          ? "Not generated yet"
+          : "Upload a resume first",
+      done: false,
+      href: resume ? "/dashboard/profile" : undefined,
+      cta: hasDraft ? "View" : "Generate",
+    },
     { title: "Give consent and publish your profile", note: "Coming soon", done: false },
   ];
 
