@@ -1,14 +1,8 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-
-const steps = [
-  { title: "Create your account", note: "Done", done: true },
-  { title: "Upload your resume (PDF)", note: "Coming soon", done: false },
-  { title: "Review your AI-generated profile", note: "Coming soon", done: false },
-  { title: "Give consent and publish your profile", note: "Coming soon", done: false },
-];
 
 async function DashboardContent() {
   await connection();
@@ -19,6 +13,12 @@ async function DashboardContent() {
   } = await supabase.auth.getUser();
 
   if (!user) redirect("/login");
+
+  const { data: resume } = await supabase
+    .from("resumes")
+    .select("uploaded_at")
+    .eq("user_id", user.id)
+    .maybeSingle();
 
   const fullName =
     typeof user.user_metadata?.full_name === "string" &&
@@ -31,6 +31,25 @@ async function DashboardContent() {
     month: "long",
     year: "numeric",
   });
+
+  const steps: {
+    title: string;
+    note: string;
+    done: boolean;
+    href?: string;
+    cta?: string;
+  }[] = [
+    { title: "Create your account", note: "Done", done: true },
+    {
+      title: "Upload your resume (PDF)",
+      note: resume ? "Uploaded" : "Not uploaded yet",
+      done: Boolean(resume),
+      href: "/dashboard/resume",
+      cta: resume ? "Manage" : "Upload",
+    },
+    { title: "Review your AI-generated profile", note: "Coming soon", done: false },
+    { title: "Give consent and publish your profile", note: "Coming soon", done: false },
+  ];
 
   return (
     <>
@@ -78,10 +97,18 @@ async function DashboardContent() {
                 >
                   {step.done ? "✓" : ""}
                 </span>
-                <div>
+                <div className="flex-1">
                   <p className="text-sm font-medium">{step.title}</p>
                   <p className="text-xs text-brand-ink/60">{step.note}</p>
                 </div>
+                {step.href && (
+                  <Link
+                    href={step.href}
+                    className="text-sm font-semibold text-brand-purple hover:underline"
+                  >
+                    {step.cta}
+                  </Link>
+                )}
               </li>
             ))}
           </ol>
