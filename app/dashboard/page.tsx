@@ -1,12 +1,18 @@
-import { connection } from "next/server";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import LogoutButton from "./logout-button";
+
+const steps = [
+  { title: "Create your account", note: "Done", done: true },
+  { title: "Upload your resume (PDF)", note: "Coming soon", done: false },
+  { title: "Review your AI-generated profile", note: "Coming soon", done: false },
+  { title: "Give consent and publish your profile", note: "Coming soon", done: false },
+];
 
 async function DashboardContent() {
   await connection();
-  
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -14,23 +20,81 @@ async function DashboardContent() {
 
   if (!user) redirect("/login");
 
+  const fullName =
+    typeof user.user_metadata?.full_name === "string" &&
+    user.user_metadata.full_name.trim() !== ""
+      ? user.user_metadata.full_name
+      : "there";
+
+  const joined = new Date(user.created_at).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
   return (
     <>
-      <p className="mt-2">Logged in as {user.email}</p>
-      <LogoutButton />
+      <h1 className="text-3xl font-bold text-brand-deep">
+        Welcome, {fullName}
+      </h1>
+      <p className="mt-2 max-w-2xl">
+        This is your private dashboard. Nothing here is public. Your profile
+        only appears in the directory after you review it and give your
+        consent.
+      </p>
+
+      <div className="mt-8 grid gap-6 md:grid-cols-2">
+        <section className="rounded-2xl bg-white p-6 shadow">
+          <h2 className="text-lg font-semibold text-brand-deep">Your account</h2>
+          <dl className="mt-4 space-y-3 text-sm">
+            <div>
+              <dt className="font-medium text-brand-ink/60">Name</dt>
+              <dd>{fullName === "there" ? "Not set" : fullName}</dd>
+            </div>
+            <div>
+              <dt className="font-medium text-brand-ink/60">Email</dt>
+              <dd>{user.email}</dd>
+            </div>
+            <div>
+              <dt className="font-medium text-brand-ink/60">Member since</dt>
+              <dd>{joined}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section className="rounded-2xl bg-white p-6 shadow">
+          <h2 className="text-lg font-semibold text-brand-deep">
+            Your profile journey
+          </h2>
+          <ol className="mt-4 space-y-3">
+            {steps.map((step) => (
+              <li key={step.title} className="flex items-start gap-3">
+                <span
+                  className={
+                    step.done
+                      ? "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-purple text-xs text-white"
+                      : "mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 border-brand-lilac"
+                  }
+                >
+                  {step.done ? "✓" : ""}
+                </span>
+                <div>
+                  <p className="text-sm font-medium">{step.title}</p>
+                  <p className="text-xs text-brand-ink/60">{step.note}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
     </>
   );
 }
 
 export default function DashboardPage() {
   return (
-    <main className="min-h-screen bg-brand-lavender px-6 py-16 text-brand-ink">
-      <div className="mx-auto max-w-3xl">
-        <h1 className="text-3xl font-bold text-brand-deep">Dashboard</h1>
-        <Suspense fallback={<p className="mt-2">Loading...</p>}>
-          <DashboardContent />
-        </Suspense>
-      </div>
-    </main>
+    <Suspense fallback={<p>Loading your dashboard...</p>}>
+      <DashboardContent />
+    </Suspense>
   );
 }
