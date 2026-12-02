@@ -33,12 +33,13 @@ async function DashboardContent() {
 
   const { data: profileRow } = await supabase
     .from("profiles")
-    .select("headline, bio")
+    .select("headline, bio, is_published")
     .eq("id", user.id)
     .maybeSingle();
 
   const hasDraft = Boolean(draftRow?.generated_at);
   const reviewed = Boolean(profileRow?.headline && profileRow?.bio);
+  const published = Boolean(profileRow?.is_published);
 
   const fullName =
     typeof user.user_metadata?.full_name === "string" &&
@@ -96,7 +97,17 @@ async function DashboardContent() {
       href: "/dashboard/profile/edit",
       cta: reviewed ? "Edit" : hasDraft ? "Review" : "Start",
     },
-    { title: "Give consent and publish your profile", note: "Coming soon", done: false },
+    {
+      title: "Give consent and publish your profile",
+      note: published
+        ? "Published"
+        : reviewed
+          ? "Private, ready to publish"
+          : "Review your profile first",
+      done: published,
+      href: reviewed ? "/dashboard/publish" : undefined,
+      cta: published ? "Manage" : "Publish",
+    },
   ];
 
   return (
@@ -125,6 +136,10 @@ async function DashboardContent() {
             <div>
               <dt className="font-medium text-brand-ink/60">Member since</dt>
               <dd>{joined}</dd>
+            </div>
+            <div>
+              <dt className="font-medium text-brand-ink/60">Profile status</dt>
+              <dd>{published ? "Public" : "Private"}</dd>
             </div>
           </dl>
         </section>

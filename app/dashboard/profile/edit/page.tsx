@@ -19,7 +19,7 @@ async function EditContent() {
   const { data: profile } = await supabase
     .from("profiles")
     .select(
-      "full_name, headline, bio, college, degree, graduation_year, location, skills, github_url, linkedin_url, portfolio_url"
+      "full_name, headline, bio, college, degree, graduation_year, location, skills, github_url, linkedin_url, portfolio_url, is_published"
     )
     .eq("id", user.id)
     .maybeSingle();
@@ -37,11 +37,19 @@ async function EditContent() {
   const draft = draftRow?.data ? sanitizeDraft(draftRow.data) : null;
 
   return (
-    <ProfileEditor
-      userId={user.id}
-      profile={profile as SavedProfile}
-      draft={draft}
-    />
+    <>
+      {profile.is_published && (
+        <p className="mt-6 max-w-2xl rounded-lg bg-brand-lilac/20 p-4 text-sm">
+          Your profile is published. Changes you save here appear publicly
+          right away.
+        </p>
+      )}
+      <ProfileEditor
+        userId={user.id}
+        profile={profile as SavedProfile}
+        draft={draft}
+      />
+    </>
   );
 }
 
