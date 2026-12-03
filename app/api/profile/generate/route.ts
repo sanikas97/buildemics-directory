@@ -7,6 +7,9 @@ import {
   sanitizeDraft,
 } from "@/lib/ai/profile-draft";
 
+// Give the AI step enough time on Vercel (resume parsing can take 10-40 seconds)
+export const maxDuration = 60;
+
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const MAX_PDF_BYTES = 5 * 1024 * 1024;
 const MAX_PAGES = 10;
@@ -81,7 +84,6 @@ export async function POST(request: NextRequest) {
   }
 
   // 4. Read the text out of the PDF
-    // 4. Read the text out of the PDF
   let text = "";
   try {
     const pdf = await getDocumentProxy(bytes);
@@ -106,7 +108,8 @@ export async function POST(request: NextRequest) {
     );
     return fail("We could not read your PDF. Try exporting it again.", 422);
   }
-  
+
+  text = text.trim();
   if (text.length < 100) {
     return fail(
       "We could not find readable text in your PDF. Scanned images are not supported yet.",
