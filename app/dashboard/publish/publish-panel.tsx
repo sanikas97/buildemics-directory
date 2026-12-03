@@ -76,11 +76,13 @@ export default function PublishPanel({
           Your profile is public{consentOn ? `, with your consent given on ${consentOn}` : ""}.
         </p>
         <p className="mt-3 text-sm">
-          Your public address will be{" "}
-          <span className="break-all font-mono text-brand-deep">
+          Your public page:{" "}
+          <Link
+            href={`/students/${slug}`}
+            className="break-all font-mono font-semibold text-brand-purple hover:underline"
+          >
             /students/{slug}
-          </span>
-          . The public pages are built in a later stage.
+          </Link>
         </p>
         <p className="mt-3 text-sm">
           Changes you save on the edit page appear publicly right away.
